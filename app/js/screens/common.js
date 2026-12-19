@@ -51,6 +51,7 @@ export function beanCard(repo, b, { showTasting = true } = {}) {
   return h('a', { class: 'card', href: kindHref('bean', b.id) },
     h('h3', { text: beanTitle(b) }),
     h('div', { class: 'meta', text: [beanMeta(b), formatDateShort(d)].filter(Boolean).join('　') + (n > 1 ? `　感想${n}件` : '') }),
+    b.variety || b.process ? h('div', { class: 'meta', text: [b.variety, b.process].filter(Boolean).join(' · ') }) : null,
     t && !isBlank(t.text) ? h('div', { class: 'excerpt', text: t.text }) : null);
 }
 
@@ -81,7 +82,7 @@ export function usageCounts(repo) {
   const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
   for (const b of repo.beans.values()) {
     const n = b.norm || {};
-    if (n.countryId) inc(c.country, n.countryId);
+    for (const id of n.countryIds || []) inc(c.country, id);
     for (const v of n.varietyIds || []) inc(c.variety, v);
     for (const p of n.processIds || []) inc(c.process, p);
   }
@@ -91,7 +92,7 @@ export function usageCounts(repo) {
 export function beansFor(repo, kind, id) {
   return [...repo.beans.values()].filter((b) => {
     const n = b.norm || {};
-    return kind === 'country' ? n.countryId === id : kind === 'variety' ? (n.varietyIds || []).includes(id) : (n.processIds || []).includes(id);
+    return kind === 'country' ? n.countryIds?.includes(id) : kind === 'variety' ? (n.varietyIds || []).includes(id) : (n.processIds || []).includes(id);
   });
 }
 

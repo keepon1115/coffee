@@ -17,7 +17,7 @@ const STAGE_ART = { farm: 'cherry', processing: 'drying', roasting: 'roaster', b
 const GROUPS = {
   country: [
     ['アジア・オセアニア', ['thailand', 'indonesia', 'png', 'india', 'myanmar', 'china', 'east-timor', 'vietnam']],
-    ['アフリカ', ['ethiopia', 'kenya', 'rwanda', 'burundi', 'tanzania', 'drc']],
+    ['アフリカ', ['ethiopia', 'kenya', 'rwanda', 'burundi', 'tanzania', 'uganda', 'drc']],
     ['中南米', ['colombia', 'brazil', 'panama', 'costa-rica', 'guatemala', 'el-salvador', 'honduras', 'peru', 'nicaragua', 'mexico', 'jamaica']],
     ['その他', ['yemen', 'hawaii']],
   ],
@@ -43,15 +43,16 @@ export function dictHome(ctx) {
   const entry = (href, title, sub, art) => h('a', { class: 'card' + (art ? ' has-illust' : ''), href }, art ? illust(art, { size: 44, cls: 'illust-corner' }) : null, h('h3', { text: title }), h('div', { class: 'meta', text: sub }));
   root.append(
     h('h2', { text: '引いてみる' }),
-    entry('#/dict/country', '産地', `${COUNTRIES.length}か国　記録のある国 ${used.country.size}`, 'map'),
-    entry('#/dict/variety', '品種', `${VARIETIES.length}種類　記録のある品種 ${used.variety.size}`, 'cherry'),
-    entry('#/dict/process', '精製', `${PROCESSES.length}種類　記録のある精製 ${used.process.size}`, 'drying'),
+    entry('#/guide', 'コーヒーと英語 ｜ Coffee English', '味と香り・焙煎・抽出・保存・品種の系図', 'cup'),
+    entry('#/dict/country', '産地 ｜ Origins', `${COUNTRIES.length}か国　記録のある国 ${used.country.size}`, 'map'),
+    entry('#/dict/variety', '品種 ｜ Varieties', `${VARIETIES.length}種類　記録のある品種 ${used.variety.size}`, 'cherry'),
+    entry('#/dict/process', '精製 ｜ Processing', `${PROCESSES.length}種類　記録のある精製 ${used.process.size}`, 'drying'),
     entry('#/journey', '一杯が届くまで', '農園 → 精製 → 焙煎 → 抽出', 'dripper'),
     h('h2', { text: 'そのほか' }),
     entry('#/themes', '比べ方のテーマ', '一度に変えるのは一つだけ、など'),
     entry('#/history', 'スペシャルティコーヒーの歩み', '世界と日本の年表'),
     entry('#/stores', 'お店', '記録に登場した店と、紹介のある店'));
-  return { title: '事典', tab: 'dict', node: root };
+  return { title: '図鑑 ｜ Field guide', tab: 'dict', node: root };
 }
 
 // ───────── 一覧 ─────────
@@ -65,7 +66,7 @@ export function dictList(ctx, { kind }) {
   const row = (a) => {
     const n = used.get(a.id) || 0;
     return h('a', { class: 'card', href: kindHref(kind, a.id) },
-      h('h3', { text: a.name }),
+      h('h3', { text: a.en ? a.name + ' · ' + a.en : a.name }),
       h('div', { class: 'meta' }, h('span', { class: 'tag', text: n ? `あなたの記録 ${n}件` : '記録にまだない' })),
       kind === 'country' ? h('div', { class: 'small muted', text: a.summary }) : h('div', { class: 'small muted', text: kind === 'variety' ? a.lineage : a.steps }));
   };
@@ -126,7 +127,7 @@ export function article(ctx, { kind, id }) {
   const root = h('div');
   root.append(h('h1', { text: a.name }), h('div', { class: 'row', style: 'margin-bottom:6px' }, bookmarkButton(ctx, { kind, targetId: id, source: { kind, id, label: `${KIND_LABEL[kind]}「${a.name}」のページ` } })));
   if (a.en && kind === 'country') root.append(h('p', { class: 'muted small', style: 'margin:0', text: a.en }));
-  root.append(wikipediaBlock(kind, a));
+  root.append(wikipediaBlock(kind, a), h('a', { class: 'chip', href: '#/guide', text: '用語と系図 ｜ Coffee English' }));
 
   if (kind === 'country') {
     root.append(h('p', { text: a.stub ? 'この産地の解説は準備中です。Wikipediaで詳しく調べられます。' : a.summary }));

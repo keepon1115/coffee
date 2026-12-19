@@ -1,3 +1,4 @@
+import { dashboard, insights, guide, manage } from './screens/explore.js';
 // 起動・ルーター・外枠（ヘッダーと下部タブ）
 import { h, toast } from './ui.js';
 import { Repo, createIdbAdapter, createMemoryAdapter } from './db.js';
@@ -14,6 +15,9 @@ function icon(paths) {
   return svg;
 }
 const ICONS = {
+  home: ['M3 10L12 3L21 10V21H15V14H9V21H3Z'],
+  add: ['M12 4V20M4 12H20'],
+  stats: ['M4 20V12M12 20V4M20 20V8M2 20H22'],
   note: ['M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z', 'M6 3v18', 'M10 8h5', 'M10 12h5'],
   dict: ['M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z', 'M4 19V5', 'M9 8h6'],
   saved: ['M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z'],
@@ -22,7 +26,11 @@ const ICONS = {
 };
 
 const ROUTES = [
-  [/^\/$/, home, []],
+  [/^\/$/, dashboard, []],
+  [/^\/notes$/, home, []],
+  [/^\/stats$/, insights, []],
+  [/^\/guide$/, guide, []],
+  [/^\/manage$/, manage, []],
   [/^\/new$/, beanForm, []],
   [/^\/bean\/([^/]+)$/, beanDetail, ['id']],
   [/^\/bean\/([^/]+)\/edit$/, beanForm, ['id']],
@@ -42,7 +50,10 @@ const ROUTES = [
   [/^\/import$/, importScreen, []],
 ];
 
-const TABS = [['note', '#/', 'ノート'], ['dict', '#/dict', '事典'], ['saved', '#/saved', '気になる']];
+const TABS = [
+  ['home', '#/', 'ホーム', 'Home'], ['note', '#/notes', 'ノート', 'Notes'],
+  ['add', '#/new', '記録', 'Add'], ['dict', '#/dict', '図鑑', 'Guide'], ['stats', '#/stats', '分析', 'Insights'],
+];
 
 const app = document.getElementById('app');
 let introModule;
@@ -89,7 +100,7 @@ function render() {
   if (!introModule?.isIntroActive()) {
     if (res.focus) res.focus.focus(); else document.getElementById('main')?.focus({ preventScroll: true });
   }
-  window.scrollTo(0, path === '/' || path.startsWith('/dict') ? scrollMap.get(hash) || 0 : 0);
+  window.scrollTo(0, path === '/' || path === '/notes' || path.startsWith('/dict') ? scrollMap.get(hash) || 0 : 0);
 }
 
 function shell(res) {
@@ -100,8 +111,8 @@ function shell(res) {
   const right = res.topRight || h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': '設定とデータ管理' }, icon(ICONS.gear));
   const header = h('header', { class: 'topbar' }, back, h('h1', { class: 'title', text: res.title }), right);
   const main = h('main', { id: 'main', tabindex: '-1', class: res.actionbar ? 'has-actionbar' : '' }, res.node);
-  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'メインメニュー' }, TABS.map(([id, href, label]) =>
-    h('a', { href, ...(res.tab === id ? { 'aria-current': 'page' } : {}) }, icon(ICONS[id]), h('span', { text: label }))));
+  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'メインメニュー' }, TABS.map(([id, href, label, english]) =>
+    h('a', { href, ...(res.tab === id ? { 'aria-current': 'page' } : {}) }, icon(ICONS[id]), h('span', { text: label }), h('small', { lang: 'en', text: english }))));
   app.replaceChildren(...[header, main, res.actionbar, tabs].filter(Boolean));
 }
 

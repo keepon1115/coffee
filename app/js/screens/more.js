@@ -177,6 +177,7 @@ export function settings(ctx) {
   const { repo } = ctx;
   const root = h('div');
   root.append(h('button', { class: 'btn btn-block', type: 'button', text: '起動アニメーションを見る', onClick: () => ctx.replayIntro() }));
+  root.append(h('a', { class: 'btn btn-block', href: '#/manage', text: '候補の一括修正 ｜ Edit names' }));
   const last = repo.settings.lastBackupAt;
   root.append(
     h('h2', { style: 'margin-top:0', text: 'この端末の記録' }),
@@ -230,7 +231,7 @@ export function settings(ctx) {
   return { title: '設定とデータ', tab: null, back: '#/', node: root };
 }
 
-async function mergeFlow(ctx, file) {
+export async function mergeFlow(ctx, file) {
   const { repo } = ctx;
   await guarded(async () => {
     const obj = parseBackupText(await file.text());

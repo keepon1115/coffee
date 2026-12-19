@@ -4,7 +4,7 @@ import { COUNTRIES, VARIETIES, PROCESSES, THEMES, JOURNEY, HISTORY, STORES, STOR
 
 export { COUNTRIES, VARIETIES, PROCESSES, THEMES, JOURNEY, HISTORY, STORES, STORES_CHECKED_AT, SOURCES };
 
-export const NORM_VERSION = 1;
+export const NORM_VERSION = 2;
 
 /** 照合用キー: 全角半角・大小文字・アクセント・空白と記号を無視 */
 export function normKey(s) {
@@ -66,7 +66,7 @@ const PROCESS_PATTERNS = [
   ['washed', /washed|ウォッシュ|水洗/i],
   ['natural', /natural|ナチュラル/i],
   ['honey', /honey|ハニー/i],
-  ['wet-hulled', /wet.?hulled|giling|スマトラ式|ギリング/i],
+  ['wet-hulled', /wet.?hulled|giling|^sumatra$|スマトラ式|ギリング/i],
   ['kenya-style', /ケニア式|double.?washed|ダブルウォッシュ/i],
   ['anaerobic', /anaerobic|アナエロ/i],
   ['carbonic', /carbonic|カーボニック/i],
@@ -96,6 +96,7 @@ export function deriveNorm(bean) {
   return {
     v: NORM_VERSION,
     countryId: matchCountry(bean.country),
+    countryIds: [...new Set(String(bean.country || '').split(/[,、，/]/).map(matchCountry).filter(Boolean))],
     varietyIds: matchVarieties(bean.variety),
     processIds: matchProcesses(bean.process),
   };

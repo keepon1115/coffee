@@ -201,3 +201,29 @@ mark { background: #F1E2B8; color: inherit; border-radius: 2px; }
   .illust-hero .steam { animation: sway 5s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes sway { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.5px); } }
 }
+
+/* Journal and bilingual field guide */
+:root { --accent: #285746; --green: #416549; --tabbar-h: 72px; }
+.tabbar small { font: 11px/1.15 Georgia,serif; }
+.tabbar a[href="#/new"] svg { color:white; background:var(--accent); border-radius:50%; padding:4px; width:32px; height:32px; }
+.atlas { display:block; background:#214c3f; color:#fff9ee; border-radius:19px; padding:20px 16px; text-decoration:none; }
+.mast,.shortcuts,.count-row summary { display:flex; justify-content:space-between; align-items:center; }
+.mast span,.english { font:italic 16px Georgia,serif; letter-spacing:.02em; }
+.mast h2 { margin:4px 0; color:inherit; }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); margin-top:16px; padding-top:16px; border-top:1px solid #ffffff42; text-align:center; font-size:13px; }
+.metrics b,.metrics small { display:block; font:28px Georgia,serif; }
+.metrics small { font-size:12px; color:#e2d1aa; }
+.shortcuts { padding:14px 4px; font-size:14px; }
+.english { display:block; color:#85582c; font-size:14px; margin-top:3px; }
+.choices { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap:6px; margin-bottom:6px; }
+.choices > * { min-width:0; }
+.lesson { background:var(--paper); border-bottom:1px solid var(--line); padding:10px 14px; }
+.lesson strong { color:var(--accent); font:600 18px Georgia,serif; }
+.lesson summary { cursor:pointer; font-size:14px; }
+.lesson div[lang] { color:#8f442e; margin-top:8px; font:italic 18px/1.5 Georgia,serif; }
+.world { background:#e4ede7 url('../icons/origins.svg') center/contain no-repeat; aspect-ratio:2; position:relative; border-radius:14px; }
+.world i { position:absolute; width:8px; height:8px; border-radius:50%; transform:translate(-50%,-50%); background:#a53f29; border:1px solid white; }
+.count-row summary { position:relative; cursor:pointer; padding:10px 0; gap:12px; font-size:15px; }
+.count-row summary span { overflow-wrap:anywhere; }
+.count-row summary i { position:absolute; bottom:2px; height:3px; border-radius:3px; background:#bd8a49; }
+.count-row[open] > summary { color:var(--accent); font-weight:bold; }

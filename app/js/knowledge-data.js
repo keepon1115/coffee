@@ -53,6 +53,11 @@ const R = (name, varieties, process, altitude, flavor, roast) => ({ name, variet
 
 export const COUNTRIES = [
   {
+    id: 'uganda', name: 'ウガンダ', en: 'Uganda', aliases: ['ウガンダ'],
+    summary: '産地の詳細は準備中です。', regions: [], stub: true,
+    history: { body: '未収録です。', type: 'fact', confidence: 'pdf' }, sources: [], related: [],
+  },
+  {
     id: 'thailand', name: 'タイ', en: 'Thailand', aliases: ['タイ', 'thailand', 'thai', 'タイ王国'],
     summary: '北部の山岳地帯（チェンライ・ドイチャンなど）で知られる。カカオやナッツ、柑橘の印象に、近年は明るい果実味のロットも。',
     regions: [R('チェンライ・ドイチャン、ワウィー', 'Catimor、Catuai、Caturra、Typica、Bourbon', 'Washed、Natural、Honey、近年 Anaerobic', '1,000–1,700m', 'カカオ、ナッツ、柑橘、ストーンフルーツ、茶、スパイス。高品質ロットは明るい果実味も', '浅○／中深◎')],

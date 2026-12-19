@@ -1,3 +1,4 @@
+import { picker, vocabulary, productHelper, normalizeFields, fieldNames } from './explore.js';
 // ノート: 一覧・検索・豆の詳細・豆の入力・感想の追記
 import { h, extLink, safeUrl, confirmDialog, actionSheet, toast, guarded } from '../ui.js';
 import {
@@ -28,7 +29,7 @@ export function home(ctx) {
       h('p', { text: 'まだ記録がありません。飲んだ豆をひとつ記録するか、これまでのExcelを取り込めます。' }),
       h('a', { class: 'btn btn-block', href: '#/import', text: 'Excel（コーヒー探究.xlsx）から取り込む' }),
       h('a', { class: 'btn btn-quiet btn-block', href: '#/settings', text: 'バックアップから復元する' })));
-    return { title: 'ノート', tab: 'note', node: root };
+    return { title: 'ノート ｜ Notes', tab: 'note', node: root };
   }
 
   const sgBox = h('div');
@@ -52,10 +53,10 @@ export function home(ctx) {
       h('option', { value: '', text: 'すべて' }),
       ids.map((id) => h('option', { value: id, selected: session[key] === id, text: `${articleTitle(kind, id)}（${used[kind].get(id)}）` }))));
   const filters = h('details', { class: 'section', open: !!(session.country || session.variety || session.process) },
-    h('summary', { text: '国・品種・精製で絞る' }),
-    sel('country', '国', 'country', [...used.country.keys()].sort((a, b) => articleTitle('country', a).localeCompare(articleTitle('country', b), 'ja'))),
-    sel('variety', '品種', 'variety', [...used.variety.keys()].sort((a, b) => articleTitle('variety', a).localeCompare(articleTitle('variety', b), 'ja'))),
-    sel('process', '精製', 'process', [...used.process.keys()].sort((a, b) => articleTitle('process', a).localeCompare(articleTitle('process', b), 'ja'))));
+    h('summary', { text: '絞り込み ｜ Filters' }),
+    sel('country', '生産国 ｜ Origin', 'country', [...used.country.keys()].sort((a, b) => articleTitle('country', a).localeCompare(articleTitle('country', b), 'ja'))),
+    sel('variety', '品種 ｜ Variety', 'variety', [...used.variety.keys()].sort((a, b) => articleTitle('variety', a).localeCompare(articleTitle('variety', b), 'ja'))),
+    sel('process', '精製 ｜ Processing', 'process', [...used.process.keys()].sort((a, b) => articleTitle('process', a).localeCompare(articleTitle('process', b), 'ja'))));
   root.append(h('div', { style: 'margin-top:14px' }, input, filters), listBox);
 
   let timer;
@@ -63,12 +64,12 @@ export function home(ctx) {
 
   function matches(b) {
     const n = b.norm || {};
-    if (session.country && n.countryId !== session.country) return false;
+    if (session.country && !n.countryIds?.includes(session.country)) return false;
     if (session.variety && !(n.varietyIds || []).includes(session.variety)) return false;
     if (session.process && !(n.processIds || []).includes(session.process)) return false;
     const q = normKey(session.q);
     if (!q) return true;
-    const extra = [getCountry(n.countryId)?.name, ...(n.varietyIds || []).map((v) => getVariety(v)?.name), ...(n.processIds || []).map((p) => getProcess(p)?.name)].join(' ');
+    const extra = [...n.countryIds.map(id => getCountry(id)?.name), ...(n.varietyIds || []).map((v) => getVariety(v)?.name), ...(n.processIds || []).map((p) => getProcess(p)?.name)].join(' ');
     return normKey(beanSearchText(b, repo.tastingsOf(b.id)) + ' ' + extra).includes(q);
   }
 
@@ -82,7 +83,7 @@ export function home(ctx) {
     if (all.length > session.limit) listBox.append(h('div', { class: 'pager' }, h('button', { class: 'btn btn-quiet', type: 'button', text: `さらに表示（残り${all.length - session.limit}件）`, onClick: () => { session.limit += 40; paint(); } })));
   }
   paint();
-  return { title: 'ノート', tab: 'note', node: root };
+  return { title: 'ノート ｜ Notes', tab: 'note', node: root };
 }
 
 const LAST_KEY = 'tankyu:lastSuggestion';
@@ -127,7 +128,7 @@ export function beanDetail(ctx, { id }) {
 
   // 国・品種・精製（事典へのリンク。原文はそのまま下に残す）
   const chips = h('div', { class: 'chips' });
-  if (n.countryId) chips.append(h('a', { class: 'chip', href: kindHref('country', n.countryId), text: `産地: ${getCountry(n.countryId).name}` }));
+  for (const id of n.countryIds) chips.append(h('a', { class: 'chip', href: kindHref('country', id), text: getCountry(id).name + ' · ' + getCountry(id).en }));
   for (const v of n.varietyIds || []) chips.append(h('a', { class: 'chip', href: kindHref('variety', v), text: `品種: ${getVariety(v).name}` }));
   for (const p of n.processIds || []) chips.append(h('a', { class: 'chip', href: kindHref('process', p), text: `精製: ${getProcess(p).name}` }));
   if (chips.children.length) root.append(chips);
@@ -145,7 +146,7 @@ export function beanDetail(ctx, { id }) {
     }) })));
 
   // 感想の履歴
-  root.append(h('h2', { text: `自分の感想（${tastings.length}件）` }));
+  root.append(h('h2', { text: `自分の感想 Tasting notes（${tastings.length}件）` }));
   if (!tastings.length) root.append(h('p', { class: 'muted' }, illust('cup', { size: 36, cls: 'illust-inline' }), 'まだ感想はありません。感想がなくてもこの記録は有効です。'));
   for (const t of tastings) {
     root.append(h('div', { class: 'mine-box' },
@@ -155,7 +156,7 @@ export function beanDetail(ctx, { id }) {
   }
 
   // お店のノート（本人の感想とは別枠）
-  if (!isBlank(b.shopNote)) root.append(h('div', { class: 'note-box' }, h('div', { class: 'lab', text: 'お店のフレーバーノート' }), h('p', { style: 'margin:2px 0', text: b.shopNote })));
+  if (!isBlank(b.shopNote)) root.append(h('div', { class: 'note-box' }, h('div', { class: 'lab', text: 'お店の説明 ｜ Roaster’s notes' }), h('p', { style: 'margin:2px 0', text: b.shopNote })));
 
   // 豆の詳しい情報
   const rows = [['生産地', b.region], ['生産者', b.producer], ['精製所/農園', b.farm], ['標高', b.altitude], ['原産国（記録した表記）', b.country], ['品種（記録した表記）', b.variety], ['精製方法（記録した表記）', b.process], ['焙煎度', b.roast]].filter(([, v]) => !isBlank(v));
@@ -165,12 +166,14 @@ export function beanDetail(ctx, { id }) {
   if (!isBlank(b.url)) info.append(h('p', {}, 'リンク: ', extLink(b.url, safeUrl(b.url) ? b.url : undefined), safeUrl(b.url) ? '' : h('span', { class: 'small muted', text: '（http/https以外のため開きません）' })));
   if (!isBlank(b.aiMemo)) info.append(h('div', { class: 'note-box' }, h('div', { class: 'lab', text: 'AIメモ（記録時に貼ったもの）' }), h('p', { class: 'pre', style: 'margin:2px 0', text: b.aiMemo })));
   info.append(h('p', { class: 'small muted', text: `記録日: ${formatDate(b.recordDate)}${b.source?.type === 'xlsx' ? `　取り込み元: ${b.source.fileName} の${b.source.row}行目` : ''}` }));
-  root.append(info);
+  const details = [b.variety, b.process, b.roast].filter(Boolean);
+  if (details.length) chips.after(h('p', { class:'small', text:details.join(' · ') }));
+  root.append(info, vocabulary(tastings.map(t => t.text).join(' ')));
 
   // 関連
   const rel = h('section', {}, h('h2', { text: 'ここから広げる' }));
   const links = [];
-  if (n.countryId) links.push(h('li', {}, h('a', { href: kindHref('country', n.countryId), text: `${getCountry(n.countryId).name}の背景・歴史・文化` })));
+  for (const countryId of n.countryIds) links.push(h('li', {}, h('a', { href: kindHref('country', countryId), text: `${getCountry(countryId).name}の背景・歴史・文化` })));
   for (const v of n.varietyIds || []) links.push(h('li', {}, h('a', { href: kindHref('variety', v), text: `${getVariety(v).name}の系譜と一般的な傾向` })));
   for (const p of n.processIds || []) links.push(h('li', {}, h('a', { href: kindHref('process', p), text: `${getProcess(p).name}の工程` })));
   links.push(h('li', {}, h('a', { href: `#/journey?bean=${enc(b.id)}`, text: 'この豆を「一杯が届くまで」にあてはめて読む' })));
@@ -189,7 +192,7 @@ export function beanDetail(ctx, { id }) {
   root.append(rel);
 
   const bar = h('div', { class: 'actionbar' }, h('a', { class: 'btn btn-primary', href: `#/bean/${enc(b.id)}/taste`, text: '＋ 感想を追記' }));
-  return { title: '豆の記録', tab: 'note', back: '#/', node: root, actionbar: bar };
+  return { title: '豆の記録', tab: 'note', back: '#/notes', node: root, actionbar: bar };
 }
 
 function notFound(msg) {
@@ -210,7 +213,7 @@ function dateField(label, initial, { hint } = {}) {
 const FIELD_DEFS = {
   store: ['店名 / 購入場所', '例: ○○珈琲（八尾）、通販'],
   country: ['原産国', '例: ケニア、Kenya（書いた通りに残ります）'],
-  name: ['名称（豆の名前）', ''],
+  name: ['豆の名前 ｜ Coffee name', ''],
   variety: ['品種', '複数ならカンマで区切って入力できます'],
   process: ['精製方法', '例: Washed、ナチュラル'],
   region: ['生産地', ''],
@@ -230,15 +233,15 @@ export function beanForm(ctx, { id }) {
   if (editing && !b) return notFound('この豆の記録が見つかりません。');
 
   const inputs = {};
-  const field = (key, { area = false, list } = {}) => {
+  const field = (key, { area = false } = {}) => {
     const [lab, hint] = FIELD_DEFS[key];
-    const el = area ? h('textarea', { id: `f-${key}`, rows: key === 'shopNote' ? 3 : 3 }) : h('input', { type: key === 'url' ? 'url' : 'text', id: `f-${key}`, autocomplete: 'off', ...(list ? { list } : {}), ...(key === 'url' ? { inputmode: 'url' } : {}) });
+    const el = area ? h('textarea', { id: `f-${key}`, rows: key === 'shopNote' ? 3 : 3 }) : h('input', { type: key === 'url' ? 'url' : 'text', id: `f-${key}`, autocomplete: 'off', ...(key === 'url' ? { inputmode: 'url' } : {}) });
     el.value = b ? b[key] || '' : '';
     inputs[key] = el;
+    if (fieldNames[key]) return picker(repo, key, el);
     return h('label', { class: 'field' }, h('span', { class: 'lab', text: lab }), el, hint ? h('span', { class: 'hint', text: hint }) : null);
   };
 
-  const dlist = (id, names) => h('datalist', { id }, names.map((n) => h('option', { value: n })));
   const date = dateField(editing ? '記録日' : '日付', b ? b.recordDate : null, editing ? { hint: 'この豆を記録した日。感想の日付は感想ごとに変えられます。' } : undefined);
   const tastingArea = h('textarea', { id: 'f-tasting', rows: 6, placeholder: '飲んだ感想を、そのまま。空でも登録できます。' });
 
@@ -249,15 +252,13 @@ export function beanForm(ctx, { id }) {
     errBox,
     h('p', { class: 'small muted', text: '豆名か店名のどちらかがあれば登録できます。ほかは空欄でかまいません。' }),
     date.node,
-    field('store'), field('name'), field('country', { list: 'dl-country' }), field('variety', { list: 'dl-variety' }), field('process', { list: 'dl-process' }),
-    dlist('dl-country', COUNTRIES.filter((c) => !c.stub).map((c) => c.name)),
-    dlist('dl-variety', VARIETIES.map((v) => v.name.split('（')[0])),
-    dlist('dl-process', PROCESSES.map((p) => p.name.split('（')[0])),
-    editing ? null : h('label', { class: 'field' }, h('span', { class: 'lab', text: '感想' }), tastingArea, h('span', { class: 'hint', text: '後から「感想を追記」で何度でも足せます。' })),
+    field('url'), productHelper(inputs, repo),
+    field('store'), field('name'), field('country'), field('variety'), field('process'), field('roast'),
+    editing ? null : h('label', { class: 'field' }, h('span', { class: 'lab', text: '感想 ｜ Tasting notes' }), tastingArea, h('span', { class: 'hint', text: '後から「感想を追記」で何度でも足せます。' })),
     h('details', { class: 'section', open: hasContent(['region', 'producer', 'farm', 'altitude', 'roast']) }, h('summary', { text: '産地の詳細' }),
-      field('region'), field('producer'), field('farm'), field('altitude'), field('roast')),
+      field('region'), field('producer'), field('farm'), field('altitude')),
     h('details', { class: 'section', open: hasContent(['shopNote', 'url', 'aiMemo']) }, h('summary', { text: 'お店の説明・リンク' }),
-      field('shopNote', { area: true }), field('url'), field('aiMemo', { area: true })),
+      field('shopNote', { area: true }), field('aiMemo', { area: true })),
     h('div', { style: 'height:24px' }),
     h('button', { class: 'btn btn-primary btn-block', type: 'submit', text: '保存する' }));
 
@@ -268,6 +269,13 @@ export function beanForm(ctx, { id }) {
     errBox.hidden = true;
     const fields = {};
     for (const k of Object.keys(inputs)) fields[k] = inputs[k].value;
+    const original = { ...fields };
+    normalizeFields(repo, fields);
+    if (editing) {
+      for (const key of Object.keys(fieldNames)) {
+        if (original[key] === b[key]) fields[key] = b[key];
+      }
+    }
     if (!hasMinimum(fields)) {
       errBox.textContent = '豆名か店名のどちらかを入力してください。';
       errBox.hidden = false;
