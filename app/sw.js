@@ -1,6 +1,6 @@
 // 探究コーヒー: オフライン用 Service Worker。
 // ASSETS と VERSION は tools/build-sw.mjs が自動で書き換える（手で編集しない）。
-const VERSION = '584025457e';
+const VERSION = 'ab7450bb51';
 const ASSETS = [
   "./",
   "./css/app.css",
@@ -14,8 +14,10 @@ const ASSETS = [
   "./index.html",
   "./js/app.js",
   "./js/backup.js",
+  "./js/coffee-words.js",
   "./js/date-repair.js",
   "./js/db.js",
+  "./js/guide-english.js",
   "./js/illust.js",
   "./js/importer.js",
   "./js/intro.js",
@@ -28,6 +30,7 @@ const ASSETS = [
   "./js/screens/explore.js",
   "./js/screens/more.js",
   "./js/screens/note.js",
+  "./js/screens/reading.js",
   "./js/ui.js",
   "./js/wikipedia.js",
   "./js/xlsx.js",

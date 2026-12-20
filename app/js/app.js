@@ -1,3 +1,4 @@
+import { readingRoom } from './screens/reading.js';
 import { dashboard, insights, guide, manage } from './screens/explore.js';
 // 起動・ルーター・外枠（ヘッダーと下部タブ）
 import { h, toast } from './ui.js';
@@ -26,6 +27,8 @@ const ICONS = {
 };
 
 const ROUTES = [
+  [/^\/library$/, () => readingRoom(false), []],
+  [/^\/scenes$/, () => readingRoom(true), []],
   [/^\/$/, dashboard, []],
   [/^\/notes$/, home, []],
   [/^\/stats$/, insights, []],
@@ -106,13 +109,13 @@ function render() {
 function shell(res) {
   document.body.classList.toggle('form-open', !!res.form);
   const back = res.back == null ? null : typeof res.back === 'function'
-    ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': '戻る', onClick: res.back }, icon(ICONS.back))
-    : h('a', { class: 'icon-btn', href: res.back, 'aria-label': '戻る' }, icon(ICONS.back));
-  const right = res.topRight || h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': '設定とデータ管理' }, icon(ICONS.gear));
+    ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back · 戻る', onClick: res.back }, icon(ICONS.back))
+    : h('a', { class: 'icon-btn', href: res.back, 'aria-label': 'Back · 戻る' }, icon(ICONS.back));
+  const right = res.topRight || h('a', { class: 'icon-btn', href: '#/settings', 'aria-label': 'Settings · 設定とデータ管理' }, icon(ICONS.gear));
   const header = h('header', { class: 'topbar' }, back, h('h1', { class: 'title', text: res.title }), right);
   const main = h('main', { id: 'main', tabindex: '-1', class: res.actionbar ? 'has-actionbar' : '' }, res.node);
-  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'メインメニュー' }, TABS.map(([id, href, label, english]) =>
-    h('a', { href, ...(res.tab === id ? { 'aria-current': 'page' } : {}) }, icon(ICONS[id]), h('span', { text: label }), h('small', { lang: 'en', text: english }))));
+  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Main menu · メインメニュー' }, TABS.map(([id, href, label, english]) =>
+    h('a', { href, ...(res.tab === id ? { 'aria-current': 'page' } : {}) }, icon(ICONS[id]), h('span', { text: english }), h('small', { lang: 'ja', text: label }))));
   app.replaceChildren(...[header, main, res.actionbar, tabs].filter(Boolean));
 }
 
@@ -140,7 +143,7 @@ async function boot() {
   };
   window.addEventListener('hashchange', render);
   render();
-  if (storageMode === 'memory') toast('この環境では記録を端末に保存できません', { error: true });
+  if (storageMode === 'memory') toast('Local storage unavailable · この環境では記録を端末に保存できません', { error: true });
   // 永続化の依頼は最初の保存後に一度だけ（起動時の許可確認を避ける）
   const stop = repo.onChange(() => { stop(); try { navigator.storage?.persist?.(); } catch { /* 任意 */ } });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -153,5 +156,5 @@ boot().catch((e) => {
   bootFailed = true;
   introModule?.finishIntro('boot-error');
   console.error(e);
-  app.replaceChildren(h('main', {}, h('div', { class: 'banner error', role: 'alert' }, h('strong', { text: '起動できませんでした' }), h('p', { text: String(e?.message || e) }))));
+  app.replaceChildren(h('main', {}, h('div', { class: 'banner error', role: 'alert' }, h('strong', { text: 'Startup failed · 起動できませんでした' }), h('p', { text: String(e?.message || e) }))));
 });

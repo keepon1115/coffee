@@ -152,7 +152,7 @@ export function showIntro({ manual = false } = {}) {
   layer.className = 'coffee-intro';
   layer.setAttribute('role','dialog'); layer.setAttribute('aria-modal','true');
   layer.setAttribute('aria-label','コーヒーの準備のアニメーション');
-  layer.innerHTML = `<button class="coffee-intro-skip" type="button">${mode==='still'?'閉じる':'スキップ'}</button><div class="coffee-intro-center">${artwork()}<p class="coffee-intro-caption">今日の一杯を、ひとこと。</p></div>`;
+  layer.innerHTML = `<button class="coffee-intro-skip" type="button">${mode==='still'?'Close · 閉じる':'Skip · スキップ'}</button><div class="coffee-intro-center">${artwork()}<p class="coffee-intro-caption">One cup, one thought.<br>今日の一杯を、ひとこと。</p></div>`;
   const button = layer.querySelector('button');
   let frame = 0, endTimer = 0, safetyTimer = 0, finished = false;
   const finish = () => {

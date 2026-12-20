@@ -5,10 +5,12 @@ import { normKey, matchCountry, getCountry, COUNTRIES, VARIETIES } from '../know
 import { beanCard, kindHref } from './common.js';
 import { illust } from '../illust.js';
 import { mergeFlow } from './more.js';
+import { readingLinks } from './reading.js';
+import { words, appears } from '../coffee-words.js';
 
 export const fieldNames = {
-  store: '購入店 ｜ Shop', country: '生産国 ｜ Origin', variety: '品種 ｜ Variety',
-  process: '精製方法 ｜ Processing', roast: '焙煎度 ｜ Roast level',
+  store: 'Shop · 購入店', country: 'Origin · 生産国', variety: 'Variety · 品種',
+  process: 'Processing · 精製方法', roast: 'Roast level · 焙煎度',
 };
 const defaults = {
   country: COUNTRIES.map(c => c.en),
@@ -58,11 +60,11 @@ export function picker(repo, key, input) {
   const list = choices(repo, key);
   const chips = h('div', { class: 'row' });
   const select = h('select', { 'aria-label': fieldNames[key] + 'の候補' });
-  const search = h('input', { type: 'search', placeholder: '候補を検索', 'aria-label': fieldNames[key] + 'を検索' });
+  const search = h('input', { type: 'search', placeholder: 'Search options · 候補を検索', 'aria-label': fieldNames[key] + 'を検索' });
   function draw() {
     const current = parts(key, input.value);
     const options = list.filter(v => normKey(v).includes(normKey(search.value)));
-    select.replaceChildren(h('option', { value: '', text: '候補から選ぶ（' + options.length + '）' }),
+    select.replaceChildren(h('option', { value: '', text: 'Choose · 候補から選ぶ（' + options.length + '）' }),
       options.map(value => h('option', { value, text: value })));
     if (multi(key)) chips.replaceChildren(current.map((v,i) => h('button', {
       type: 'button', class: 'chip', text: v + ' ×', 'aria-label': v + 'を外す',
@@ -75,7 +77,7 @@ export function picker(repo, key, input) {
     search.value = '';
     draw();
   };
-  input.placeholder = multi(key) ? '直接入力も可（複数はカンマ区切り）' : '新しい候補はここに入力';
+  input.placeholder = multi(key) ? 'Type or separate with commas · 直接入力も可（複数はカンマ区切り）' : 'Add a new name · 新しい候補はここに入力';
   input.addEventListener('input', draw);
   search.oninput = draw;
   draw();
@@ -84,9 +86,9 @@ export function picker(repo, key, input) {
 }
 
 export function productHelper(inputs, repo) {
-  const pasted = h('textarea', { rows: 4, placeholder: '商品説明を貼り付け（生産地、品種、精製などを各行に）' });
+  const pasted = h('textarea', { rows: 4, placeholder: 'Paste product details, one field per line · 商品説明を貼り付け（生産地、品種、精製などを各行に）' });
   const status = h('p', { role: 'status', class: 'small' });
-  const button = h('button', { type: 'button', class: 'btn', text: '空欄に反映 ｜ Fill blanks' });
+  const button = h('button', { type: 'button', class: 'btn', text: 'Fill blanks · 空欄に反映' });
   button.onclick = async () => {
     button.disabled = true;
     try {
@@ -133,28 +135,28 @@ export function productHelper(inputs, repo) {
         inputs[key].dispatchEvent(new Event('input'));
         count++;
       }
-      status.textContent = count ? count + '項目を入力しました。確認して保存してください。' : '空欄に対応する情報が見つかりません。';
+      status.textContent = count ? count + 'Fields filled. Review before saving. · 項目を入力しました。確認して保存してください。' : 'No matching details for empty fields. · 空欄に対応する情報が見つかりません。';
     } catch {
-      status.textContent = '自動取得できません。商品説明を貼り付けて再度お試しください。';
+      status.textContent = 'Could not fetch details. Paste the description and retry. · 自動取得できません。商品説明を貼り付けて再度お試しください。';
     } finally { button.disabled = false; }
   };
-  return h('details', { class:'section' }, h('summary',{text:'商品情報から入力 ｜ Import details'}),
-    h('p',{class:'small',text:'同じURLの過去の記録を優先します。新しいLIGHT UP COFFEEのページは通信して取得します。他店は商品説明を貼り付けてください。'}), pasted, button, status);
+  return h('details', { class:'section' }, h('summary',{text:'Import details · 商品情報から入力'}),
+    h('p',{class:'small',text:'Uses previous entries first. Fetches new LIGHT UP COFFEE pages online. Paste descriptions for other shops. · 同じURLの過去の記録を優先します。新しいLIGHT UP COFFEEのページは通信して取得します。他店は商品説明を貼り付けてください。'}), pasted, button, status);
 }
 
 export function manage({repo}) {
-  const key = h('select', {'aria-label':'項目'}, Object.entries(fieldNames).map(([value,text]) => h('option',{value,text})));
-  const old = h('select', {'aria-label':'現在の表記'});
-  const next = h('input', {placeholder:'新しい表記'});
+  const key = h('select', {'aria-label':'Field · 項目'}, Object.entries(fieldNames).map(([value,text]) => h('option',{value,text})));
+  const old = h('select', {'aria-label':'Current name · 現在の表記'});
+  const next = h('input', {placeholder:'New name · 新しい表記'});
   const refresh = () => old.replaceChildren(choices(repo,key.value,true).map(value => h('option',{value,text:value})));
   key.onchange = refresh;
   refresh();
-  const save = h('button',{class:'btn btn-primary',text:'変更内容を確認', onClick:()=>guarded(async()=>{
+  const save = h('button',{class:'btn btn-primary',text:'Review changes · 変更内容を確認', onClick:()=>guarded(async()=>{
     const field = key.value;
     const value = next.value.trim();
-    if (!old.value || !value || parts(field,value).length !== 1) return toast('新しい表記を1つ入力してください');
+    if (!old.value || !value || parts(field,value).length !== 1) return toast('Enter one new name · 新しい表記を1つ入力してください');
     const name = standard(field,value);
-    if (name === old.value) return toast('同じ表記です');
+    if (name === old.value) return toast('No change · 同じ表記です');
     const ops = [];
     for (const b of repo.beans.values()) {
       const items = parts(field,b[field]);
@@ -162,38 +164,19 @@ export function manage({repo}) {
       const changed = [...new Set(items.map(v=>v===old.value ? name : v))].join(', ');
       ops.push(['put','beans',updateBean(b,{[field]:changed})]);
     }
-    if (await confirmDialog({ title:ops.length+'件の表記を変更しますか？',body:old.value+' → '+name,ok:'一括変更' })) {
+    if (await confirmDialog({ title:'Rename entries? · '+ops.length+'件の表記を変更しますか？',body:old.value+' → '+name,ok:'Rename all · 一括変更' })) {
       await repo.commit(ops);
       next.value = '';
       refresh();
-      toast('変更しました');
+      toast('Updated · 変更しました');
     }
   })});
-  return {title:'候補の一括修正',back:'#/settings',node:h('div',{class:'stack'},key,old,next,save)};
+  return {title:'Edit names · 候補の一括修正',back:'#/settings',node:h('div',{class:'stack'},key,old,next,save)};
 }
-const words = [
-  ['酸味','Acidity','The acidity is bright.','明るい酸味です。'],
-  ['甘み・甘さ','Sweetness','The sweetness builds slowly.','甘みがゆっくり広がります。'],
-  ['苦み・苦味','Bitterness','There is a hint of bitterness.','かすかな苦みがあります。'],
-  ['質感・口当たり','Mouthfeel','It has a silky mouthfeel.','絹のような口当たりです。'],
-  ['余韻・後味','Aftertaste','The aftertaste lingers.','余韻が長く続きます。'],
-  ['すっきり・スッキリ','Clean finish','It has a clean finish.','後味はすっきりしています。'],
-  ['香り','Aroma','I love the aroma.','この香りが好きです。'],
-  ['シナモン','Cinnamon','I get a hint of cinnamon.','かすかにシナモンを感じます。'],
-  ['華やか・フローラル','Floral','It has a floral aroma.','花のような香りです。'],
-  ['ぶどう・ブドウ','Grape','It reminds me of grapes.','ぶどうを思い出します。'],
-  ['アーシー・土っぽい','Earthy','It tastes earthy.','土を思わせる風味です。'],
-  ['スモーキー','Smoky','There is a smoky note.','燻したような香りがあります。'],
-  ['渋み・渋味','Astringency','I notice some astringency.','少し渋みを感じます。'],
-  ['コク・ボディ','Body','It has a full body.','しっかりした飲みごたえです。'],
-  ['チョコ・カカオ','Chocolate','I taste dark chocolate.','ダークチョコの風味を感じます。'],
-  ['柑橘','Citrus','I get notes of citrus.','柑橘の風味を感じます。'],
-];
-const heading = (text,en) => h('h2',{},text,h('small',{class:'english',lang:'en',text:en}));
-const appears = (text,word) => word[0].split('・').some(term=>text.includes(term)) || text.toLowerCase().includes(word[1].toLowerCase());
+const heading = (text,en) => h('h2',{},en,h('small',{class:'english',lang:'ja',text}));
 function lesson([ja,en,sentence,translation]) {
   return h('details',{class:'lesson'},h('summary',{},h('strong',{lang:'en',text:en}), '　'+ja),
-    h('div',{lang:'en',text:sentence}), h('div',{class:'small',text:translation}));
+    h('div',{lang:'en',text:sentence}), h('div',{class:'small',lang:'ja',text:translation}));
 }
 export function vocabulary(text) {
   const matches = words.filter(w=>appears(text,w));
@@ -225,9 +208,10 @@ export function dashboard(ctx) {
   const metrics = [['豆','Beans',beans.length],['感想','Notes',repo.tastings.size],
     ['生産国','Origins',grouped(beans,'country').length],['品種','Varieties',grouped(beans,'variety').length]];
   root.append(h('a',{class:'atlas',href:'#/stats'},
-    h('div',{class:'mast'},h('div',{},h('span',{lang:'en',text:'My coffee journal'}),h('h2',{text:'わたしの探究記録'})),illust('cherry',{size:82})),
-    h('div',{class:'metrics'},metrics.map(([ja,en,n])=>h('div',{},h('b',{text:String(n)}),ja,h('small',{lang:'en',text:en}))))),
-    h('div',{class:'shortcuts'},h('a',{href:'#/saved',text:'気になる · Saved'}),h('a',{href:'#/compare',text:'飲み比べ · Compare'})));
+    h('div',{class:'mast'},h('div',{},h('h2',{text:'My coffee journal'}),h('span',{lang:'ja',text:'わたしの探究記録'})),illust('cherry',{size:82})),
+    h('div',{class:'metrics'},metrics.map(([ja,en,n])=>h('div',{},h('b',{text:String(n)}),en,h('small',{lang:'ja',text:ja}))))),
+    h('div',{class:'shortcuts'},h('a',{href:'#/saved',text:'Saved · 気になる'}),h('a',{href:'#/compare',text:'Compare · 飲み比べ'})));
+  root.append(readingLinks());
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true,
     onChange: () => {
       const backup = file.files[0];
@@ -236,9 +220,9 @@ export function dashboard(ctx) {
     },
   });
   root.append(file, h('button', { class: 'btn btn-block', type: 'button',
-    text: 'JSONを取り込む ｜ Import backup', onClick: () => file.click() }));
-  if (!beans.length) root.append(h('a',{class:'btn btn-block btn-primary',href:'#/new',text:'最初の豆を記録'}),
-    h('a',{class:'btn btn-block',href:'#/settings',text:'JSONを読み込む・Excelから取り込む'}));
+    text: 'Import backup · JSONを取り込む', onClick: () => file.click() }));
+  if (!beans.length) root.append(h('a',{class:'btn btn-block btn-primary',href:'#/new',text:'Add your first coffee · 最初の豆を記録'}),
+    h('a',{class:'btn btn-block',href:'#/settings',text:'Restore JSON or import Excel · JSONを読み込む・Excelから取り込む'}));
   const latest = [...beans].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,3);
   if (latest.length) {
     root.append(heading('最近登録した豆','Latest entries'),...latest.map(b=>beanCard(repo,b)));
@@ -250,8 +234,8 @@ export function dashboard(ctx) {
     if (links.length) root.append(heading('最近の豆を知る','Explore'),h('div',{class:'row'},links.slice(0,5).map(([kind,id])=>
       h('a',{class:'chip',href:kindHref(kind,id),text:kind==='country'?getCountry(id).en:VARIETIES.find(v=>v.id===id).name}))));
   }
-  root.append(h('a',{class:'card',href:'#/guide',text:'品種の系図と味のことば　Coffee guide →'}));
-  return {title:'探究コーヒー',tab:'home',node:root};
+  root.append(h('a',{class:'card',href:'#/guide',text:'Coffee guide → · 品種の系図と味のことば'}));
+  return {title:'Tankyu Coffee · 探究コーヒー',tab:'home',node:root};
 }
 
 const locations = {
@@ -265,25 +249,25 @@ const locations = {
 export function insights({repo}) {
   const beans = sortedBeans(repo);
   const root = h('div');
-  const map = h('div',{class:'world',role:'img','aria-label':'記録のある生産国の位置'});
+  const map = h('div',{class:'world',role:'img','aria-label':'Origins on the map · 記録のある生産国の位置'});
   const origins = grouped(beans,'country');
   for (const [country] of origins) {
     const point = locations[country];
     if (point) map.append(h('i',{title:country,style:'left:'+((180+point[0])/3.6)+'%;top:'+((90-point[1])/1.8)+'%'}));
   }
-  root.append(heading('飲んだ豆の産地','Origins'),map,h('p',{class:'small muted',text:'地図は国の代表地点を表示。ブレンドは各国に1件ずつ集計します。'}));
-  if (!beans.length) root.append(h('a',{href:'#/new',text:'豆を記録する'}));
+  root.append(heading('飲んだ豆の産地','Origins'),map,h('p',{class:'small muted',text:'Map pins are approximate. Blends count once per origin. · 地図は国の代表地点を表示。ブレンドは各国に1件ずつ集計します。'}));
+  if (!beans.length) root.append(h('a',{href:'#/new',text:'Add coffee · 豆を記録する'}));
   for (const key of ['country','variety','process','roast','store']) {
     const groups = grouped(beans,key);
     if (!groups.length) continue;
     root.append(h('details',{class:'section',open:key==='country'},h('summary',{text:fieldNames[key]+'（'+groups.length+'）'}),
       groups.map(([name,list])=>groupRow(repo,name,list,groups[0][1].length))));
   }
-  root.append(heading('感想に登場した言葉','Tasting notes'),h('p',{class:'small muted',text:'言葉に触れた豆の件数です。「酸味がない」などの表現も含みます。'}));
+  root.append(heading('感想に登場した言葉','Tasting notes'),h('p',{class:'small muted',text:'Counts mentions per coffee, including negative descriptions. · 言葉に触れた豆の件数です。「酸味がない」などの表現も含みます。'}));
   const mentions = new Map();
   for (const b of beans) {
     const text = repo.tastingsOf(b.id).map(t=>t.text).join(' ');
-    const terms = words.filter(w=>appears(text,w)).map(w=>w[0]+' · '+w[1]);
+    const terms = words.filter(w=>appears(text,w)).map(w=>w[1]+' · '+w[0]);
     for (const {term} of findTerms(text)) if (!words.some(w=>w[0].includes(term))) terms.push(term);
     for (const term of terms) {
       if (!mentions.has(term)) mentions.set(term,[]);
@@ -291,41 +275,58 @@ export function insights({repo}) {
     }
   }
   for (const [term,list] of [...mentions].sort((a,b)=>b[1].length-a[1].length)) root.append(groupRow(repo,term,list,beans.length));
-  return {title:'分析 ｜ Insights',tab:'stats',node:root};
+  return {title:'Insights · 分析',tab:'stats',node:root};
 }
 
-export function guide({repo}) {
+export function guide({repo}, params, query) {
   const root = h('div');
   const list = h('div');
-  const search = h('input',{type:'search',placeholder:'酸味、floral などで検索','aria-label':'味のことばを検索'});
+  const search = h('input',{type:'search',placeholder:'Cinnamon, grape · シナモン、ぶどう','aria-label':'Search words and examples · 日英の単語と例文を検索'});
+  search.value = query?.get('q') || '';
+  const count = h('p',{class:'small',role:'status'});
   function draw() {
-    const matches = words.filter(w=>normKey(w.join(' ')).includes(normKey(search.value)));
+    const query = normKey(search.value);
+    if (!query) {
+      count.textContent = words.length+' words · Choose a letter, then a word. · 全'+words.length+'語 ｜ 頭文字を選び、単語を開くと日英の例文が読めます。';
+      list.replaceChildren(...Array.from(new Set(words.map(w=>w[1][0])),letter=>{
+        const group = words.filter(w=>w[1][0]===letter);
+        return h('details',{class:'lesson'},h('summary',{},
+          h('strong',{lang:'en',text:letter}), '　'+group[0][1]+'　'+group.length+'語'),group.map(lesson));
+      }));
+      return;
+    }
+    const contains = field=>normKey(field).includes(query);
+    const matches = words.filter(w=>w.some(contains));
+    const priority = ([ja,en])=>[en,...ja.split('・')].some(v=>normKey(v)===query) ? 0
+      : [ja,en].some(contains) ? 1 : 2;
+    matches.sort((a,b)=>priority(a)-priority(b));
+    count.textContent = 'Matches · 単語・例文に一致するもの　'+matches.length+'件';
     list.replaceChildren(...matches.map(lesson));
-    if (!matches.length) list.textContent = '該当する単語がありません。';
+    if (!matches.length) list.textContent = 'No matches. · 該当する単語がありません。';
   }
   search.oninput = draw;
   draw();
-  root.append(heading('味と香りのことば','Flavor dictionary'),search,list,heading('品種の系図','Family tree'));
+  root.append(heading('コーヒーのことば A–Z','Coffee dictionary A–Z'),search,count,list,heading('品種の系図','Family tree'));
   const varieties = new Map(grouped(sortedBeans(repo),'variety'));
   for (const [parents,child,relation] of [
-    ['Bourbon','Caturra','突然変異 · Mutation'],['Bourbon','Pacas','突然変異 · Mutation'],
-    ['Mundo Novo × Caturra','Catuaí','交配 · Cross'],['Pacas × Maragogipe','Pacamara','交配 · Cross'],
+    ['Bourbon','Caturra','Mutation · 突然変異'],['Bourbon','Pacas','Mutation · 突然変異'],
+    ['Mundo Novo × Caturra','Catuaí','Cross · 交配'],['Pacas × Maragogipe','Pacamara','Cross · 交配'],
   ]) {
     const records = varieties.get(child) || [];
     const target = VARIETIES.find(v=>v.aliases.includes(normKey(child)));
     root.append(h('div',{class:'card'},h('div',{class:'meta',text:parents+'　'+relation}),
       h('h3',{},'↳ ',target?h('a',{href:kindHref('variety',target.id),text:target.name}):child),
-      records.length ? groupRow(repo,'飲んだ豆',records,records.length) : '未記録 · To try'));
+      records.length ? groupRow(repo,'Coffees tried · 飲んだ豆',records,records.length) : 'To try · 未記録'));
   }
-  root.append(extLink('https://80factory.com/knowledge/varieties/tree/','品種の系図を見る（ハチマル珈琲焙煎所）'),
+  root.append(extLink('https://80factory.com/knowledge/varieties/tree/','View family tree · 品種の系図を見る（ハチマル珈琲焙煎所）'),
     heading('豆から一杯まで','From bean to cup'));
   for (const [title,body] of [
-    ['焙煎 · Roasting','浅煎りは light roast、中煎りは medium roast、深煎りは dark roast。お店の表示と、飲んだときの印象を並べてみましょう。'],
-    ['抽出 · Brewing','挽き目は grind size。細かくは finer、粗くは coarser。豆と湯の量をそろえて、挽き目だけ変えたときの違いを記録してみましょう。'],
-    ['保存 · Storage','密閉容器は airtight container。開封した日と飲んだ日を記録すると、香りの変化を追えます。'],
-    ['産地 · Origin','国の中の地域は region、農園は farm、標高は altitude。ブレンドでは国ごとに違う豆を組み合わせることがあります。'],
-    ['精製 · Processing','水洗式は washed、果実のまま乾燥させる方法は natural。スマトラ式は wet-hulled とも呼ばれます。'],
+    ['Roasting · 焙煎','Compare light, medium and dark roasts with your impressions. · 浅煎りは light roast、中煎りは medium roast、深煎りは dark roast。お店の表示と、飲んだときの印象を並べてみましょう。'],
+    ['Brewing · 抽出','Keep the dose and water fixed. Try a finer or coarser grind. · 挽き目は grind size。細かくは finer、粗くは coarser。豆と湯の量をそろえて、挽き目だけ変えたときの違いを記録してみましょう。'],
+    ['Storage · 保存','Use an airtight container. Compare the day you open the bag with later cups. · 密閉容器は airtight container。開封した日と飲んだ日を記録すると、香りの変化を追えます。'],
+    ['Origin · 産地','Look for the region, farm and altitude. Blends can span countries. · 国の中の地域は region、農園は farm、標高は altitude。ブレンドでは国ごとに違う豆を組み合わせることがあります。'],
+    ['Processing · 精製','Washed, natural and wet-hulled describe different ways to process coffee. · 水洗式は washed、果実のまま乾燥させる方法は natural。スマトラ式は wet-hulled とも呼ばれます。'],
   ]) root.append(h('div',{class:'card'},h('h3',{text:title}),body));
-  root.append(h('p',{},extLink('https://80factory.com/knowledge/','ハチマル珈琲焙煎所 コーヒー辞典')),extLink('https://varieties.worldcoffeeresearch.org/','World Coffee Research · 品種カタログ'));
-  return {title:'コーヒーと英語',tab:'dict',back:'#/dict',node:root};
+  root.append(h('p',{},extLink('https://80factory.com/knowledge/','Coffee dictionary · ハチマル珈琲焙煎所 コーヒー辞典')),extLink('https://varieties.worldcoffeeresearch.org/','World Coffee Research · Variety catalog · 品種カタログ'));
+  return {title:'Coffee English · コーヒーと英語',tab:'dict',back:'#/dict',node:root};
 }

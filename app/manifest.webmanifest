@@ -1,8 +1,8 @@
 {
-  "name": "探究コーヒー",
-  "short_name": "探究コーヒー",
+  "name": "Tankyu Coffee · 探究コーヒー",
+  "short_name": "Tankyu Coffee",
   "description": "一杯の記録から豆の背景を知り、次の産地・品種へ広げるコーヒーノート",
-  "lang": "ja",
+  "lang": "en",
   "start_url": "./index.html#/",
   "scope": "./",
   "display": "standalone",

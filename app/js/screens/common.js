@@ -10,18 +10,18 @@ export const kindHref = (kind, id) => (kind === 'bean' ? `#/bean/${enc(id)}` : k
 
 /** 情報の種類タグ。色だけでなく文字・罫線の形でも区別する */
 export function infoTag(type, conf) {
-  const label = type === 'fact' ? '事実' : type === 'tendency' ? '一般傾向' : type === 'suggestion' ? '提案' : '';
+  const label = type === 'fact' ? 'Fact · 事実' : type === 'tendency' ? 'Trend · 一般傾向' : type === 'suggestion' ? 'Idea · 提案' : '';
   return [
     label ? h('span', { class: `tag ${type}`, text: label }) : null,
-    conf === 'editorial' ? h('span', { class: 'tag editorial', text: '編集メモ・要確認' }) : null,
+    conf === 'editorial' ? h('span', { class: 'tag editorial', text: 'Check details · 編集メモ・要確認' }) : null,
   ];
 }
 
 export function sourceBlock(ids, { checkedAt = PDF_CHECKED } = {}) {
   const list = sourceList(ids);
   if (!list.length) return null;
-  return h('section', { 'aria-label': '出典' },
-    h('h2', { text: '出典' }),
+  return h('section', { 'aria-label': 'Sources · 出典' },
+    h('h2', { text: 'Sources · 出典' }),
     h('p', { class: 'small muted', text: `確認時点: ${checkedAt}（元の事典の記載による。このアプリで一次資料を再確認したものではありません）` }),
     h('ul', { class: 'list-plain small' }, list.map((s) => h('li', { style: 'margin:6px 0' }, s.url ? extLink(s.url, s.title) : h('span', { text: s.title })))));
 }
@@ -60,15 +60,15 @@ export function bookmarkButton(ctx, { kind, targetId, source, small = true }) {
   const btn = h('button', { class: 'btn btn-quiet' + (small ? ' btn-small' : ''), type: 'button' });
   const paint = () => {
     const bm = repo.findBookmark(kind, targetId);
-    btn.textContent = bm ? '★ 気になるに保存済み' : '☆ 気になる';
+    btn.textContent = bm ? '★ Saved · ★ 気になるに保存済み' : '☆ Save · ☆ 気になる';
     btn.setAttribute('aria-pressed', bm ? 'true' : 'false');
   };
   btn.addEventListener('click', () => guarded(async () => {
     const bm = repo.findBookmark(kind, targetId);
-    if (bm) { await repo.removeBookmark(bm.id); toast('気になるから外しました'); }
+    if (bm) { await repo.removeBookmark(bm.id); toast('Removed · 気になるから外しました'); }
     else {
       await repo.addBookmark({ kind, targetId, reason: source?.label ? `${source.label}から保存` : '', source });
-      toast('気になるに保存しました');
+      toast('Saved · 気になるに保存しました');
     }
     paint();
   }, '保存できませんでした'));

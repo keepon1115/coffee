@@ -1,3 +1,4 @@
+import { summaries } from './guide-english.js';
 // 知識データの索引と、入力原文 → 正規化値（国・品種・精製）への対応づけ。
 // 原文は書き換えず、検索・リンク用の別の値として導出する。
 import { COUNTRIES, VARIETIES, PROCESSES, THEMES, JOURNEY, HISTORY, STORES, STORES_CHECKED_AT, SOURCES } from './knowledge-data.js';
@@ -117,10 +118,11 @@ export const getArticle = (kind, id) => (byId[kind] ? byId[kind].get(id) : null)
 export function articleTitle(kind, id) {
   if (kind === 'theme') return getTheme(id)?.title || id;
   if (kind === 'store') return getStoreInfo(id)?.name || id;
-  return getArticle(kind, id)?.name || id;
+  const a = getArticle(kind, id);
+  return a?.en ? a.en+' · '+a.name : a?.name || id;
 }
 
-export const KIND_LABEL = { country: '産地', variety: '品種', process: '精製', theme: '比較テーマ', store: '店', bean: '豆', comparison: '比較' };
+export const KIND_LABEL = { country: 'Origin · 産地', variety: 'Variety · 品種', process: 'Process · 精製', theme: 'Theme · 比較テーマ', store: 'Shop · 店', bean: 'Coffee · 豆', comparison: 'Compare · 比較' };
 
 /** 記録の店名から、紹介のある店を探す（無ければ null）。店名の完全な同一視はしない。 */
 export function matchStoreInfo(storeText) {
@@ -135,9 +137,9 @@ export function searchKnowledge(q) {
   if (!k) return [];
   const out = [];
   const test = (...vals) => vals.some((v) => v && normKey(v).includes(k));
-  for (const c of COUNTRIES) if (test(c.name, c.en, ...(c.aliases || []), c.summary, ...c.regions.map((r) => r.name))) out.push({ kind: 'country', id: c.id, title: c.name, sub: c.summary });
-  for (const v of VARIETIES) if (test(v.name, ...(v.aliases || []), v.lineage, v.flavor)) out.push({ kind: 'variety', id: v.id, title: v.name, sub: v.lineage });
-  for (const p of PROCESSES) if (test(p.name, ...(p.aliases || []), p.steps, p.flavor)) out.push({ kind: 'process', id: p.id, title: p.name, sub: p.steps });
+  for (const c of COUNTRIES) if (test(summaries[c.id], c.name, c.en, ...(c.aliases || []), c.summary, ...c.regions.map((r) => r.name))) out.push({ kind: 'country', id: c.id, title: c.name, sub: c.summary });
+  for (const v of VARIETIES) if (test(summaries[v.id], v.name, ...(v.aliases || []), v.lineage, v.flavor)) out.push({ kind: 'variety', id: v.id, title: v.name, sub: v.lineage });
+  for (const p of PROCESSES) if (test(summaries[p.id], p.name, ...(p.aliases || []), p.steps, p.flavor)) out.push({ kind: 'process', id: p.id, title: p.name, sub: p.steps });
   for (const t of THEMES) if (test(t.title, t.body)) out.push({ kind: 'theme', id: t.id, title: t.title, sub: t.learn || '' });
   for (const s of STORES) if (test(s.name, s.area, s.body)) out.push({ kind: 'store', id: s.id, title: s.name, sub: s.area });
   return out;

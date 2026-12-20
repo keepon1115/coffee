@@ -37,7 +37,7 @@ export function safeUrl(u) {
 export function extLink(url, label) {
   const href = safeUrl(url);
   if (!href) return h('span', { class: 'muted', text: label || String(url ?? '') });
-  return h('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'ext' }, label || href, h('span', { class: 'sr-only', text: '（外部サイトを開きます）' }));
+  return h('a', { href, target: '_blank', rel: 'noopener noreferrer', class: 'ext' }, label || href, h('span', { class: 'sr-only', text: 'Opens external site · （外部サイトを開きます）' }));
 }
 
 export const link = (href, ...kids) => h('a', { href }, ...kids);
@@ -54,7 +54,7 @@ export function toast(msg, { error = false } = {}) {
 }
 
 // ───── 確認ダイアログ ─────
-export function confirmDialog({ title, body, ok = 'OK', cancel = 'キャンセル', danger = false }) {
+export function confirmDialog({ title, body, ok = 'OK', cancel = 'Cancel · キャンセル', danger = false }) {
   return new Promise((resolve) => {
     const prev = document.activeElement;
     const close = (v) => { overlay.remove(); document.removeEventListener('keydown', onKey); prev?.focus?.(); resolve(v); };
@@ -83,7 +83,7 @@ export function actionSheet(title, items) {
       h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('h2', { text: title }),
         items.map((it) => h('button', { class: 'btn btn-block ' + (it.danger ? 'btn-danger-quiet' : 'btn-quiet'), type: 'button', onClick: () => close(it.id), text: it.label })),
-        h('button', { class: 'btn btn-block btn-quiet', type: 'button', onClick: () => close(null), text: '閉じる' })));
+        h('button', { class: 'btn btn-block btn-quiet', type: 'button', onClick: () => close(null), text: 'Close · 閉じる' })));
     document.body.append(overlay);
     document.addEventListener('keydown', onKey);
     overlay.querySelector('button')?.focus();
@@ -91,7 +91,7 @@ export function actionSheet(title, items) {
 }
 
 /** 保存などの失敗を握りつぶさずに表示する */
-export async function guarded(fn, failMsg = '保存できませんでした') {
+export async function guarded(fn, failMsg = 'Could not save · 保存できませんでした') {
   try { return await fn(); } catch (e) {
     console.error(e);
     toast(`${failMsg}：${e?.message || e}`, { error: true });
